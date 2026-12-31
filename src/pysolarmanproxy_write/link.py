@@ -11,6 +11,7 @@ from pysolarmanv5 import NoSocketAvailableError, PySolarmanV5Async, V5FrameError
 
 from .frames import Request, matching_reply
 from .settings import Settings
+from .status import Counts
 
 FAULTS = (OSError, TimeoutError, NoSocketAvailableError, V5FrameError)
 
@@ -22,9 +23,10 @@ class NoAnswer(Exception):
 
 
 class LoggerLink:
-    def __init__(self, settings: Settings, log: logging.Logger) -> None:
+    def __init__(self, settings: Settings, log: logging.Logger, counts: Counts | None = None) -> None:
         self._settings = settings
         self._log = log.getChild("logger")
+        self.counts = counts or Counts()
         self._turn = asyncio.Lock()
         self._session: PySolarmanV5Async | None = None
 
@@ -68,6 +70,7 @@ class LoggerLink:
             raise
         finally:
             if not answered:
+                self.counts.failed_tries += 1
                 await self._hang_up()
 
     async def _connected(self) -> PySolarmanV5Async:

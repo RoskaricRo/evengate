@@ -59,6 +59,7 @@ READING = {
     "max_retries": ("PROXY_MAX_RETRIES", "2", number(0, 10)),
     "retry_backoff": ("PROXY_RETRY_BACKOFF_SECONDS", "1.5", number(0, 60, float)),
     "idle_timeout": ("PROXY_CLIENT_IDLE_TIMEOUT", "300", number(0, 86400, float)),
+    "status_port": ("PROXY_STATUS_PORT", "0", number(0, 65535)),
     "log_level": ("PROXY_LOG_LEVEL", "INFO", one_of("DEBUG", "INFO", "WARNING", "ERROR")),
 }
 WRITING = {
@@ -68,6 +69,8 @@ WRITING = {
     "max_grid_w": ("PROXY_WRITE_MAX_GRID_W", "5000", number(1000, 15000)),
     "min_soc": ("PROXY_WRITE_MIN_SOC", "21", number(15, 100)),
     "max_charge_a": ("PROXY_WRITE_MAX_CHARGE_A", "10", number(1, 20)),
+    "watchdog_minutes": ("PROXY_WATCHDOG_MINUTES", "15", number(5, 120)),
+    "watchdog_file": ("PROXY_WATCHDOG_FILE", "pysolarmanproxy-write-watchdog.json", str),
     "max_per_day": ("PROXY_WRITE_MAX_PER_DAY", "700", number(1, 2000)),
 }
 
@@ -94,6 +97,8 @@ class WriteSettings:
     min_soc: int = 21
     max_charge_a: int = 10
     max_per_day: int = 700
+    watchdog_minutes: int = 15
+    watchdog_file: str = "pysolarmanproxy-write-watchdog.json"
     problem: str = ""
 
     @classmethod
@@ -125,6 +130,7 @@ class Settings:
     max_retries: int
     retry_backoff: float
     idle_timeout: float
+    status_port: int
     log_level: str
     write: WriteSettings
     unknown: tuple[str, ...] = ()

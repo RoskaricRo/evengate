@@ -51,7 +51,7 @@ class Client:
 
 
 @pytest.fixture
-async def make(monkeypatch, unused_tcp_port_factory):
+async def make(monkeypatch, tmp_path, unused_tcp_port_factory):
     """Starts a logger and a proxy with the given environment."""
     started = []
 
@@ -62,7 +62,7 @@ async def make(monkeypatch, unused_tcp_port_factory):
         base = {
             "SOLARMAN_HOST": "127.0.0.1", "SOLARMAN_PORT": port, "SOLARMAN_SERIAL": SERIAL, "PROXY_LISTEN_HOST": "127.0.0.1",
             "PROXY_LISTEN_PORT": read_port, "PROXY_WRITE_PORT": write_port, "PROXY_WRITE_OPEN": "yes",
-            "PROXY_WRITE_CLIENTS": "127.0.0.1", "PROXY_RETRY_BACKOFF_SECONDS": 0,
+            "PROXY_WRITE_CLIENTS": "127.0.0.1", "PROXY_RETRY_BACKOFF_SECONDS": 0, "PROXY_WATCHDOG_FILE": tmp_path / "watchdog.json",
         }
         for name, value in {**base, **env}.items():
             monkeypatch.delenv(name, raising=False)

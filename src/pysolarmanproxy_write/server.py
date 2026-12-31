@@ -11,14 +11,19 @@ from .door import Refused, WriteDoor
 from .frames import ILLEGAL_FUNCTION, ILLEGAL_VALUE, NO_ANSWER, READS, BadFrame, Request, RequestReader
 from .link import LoggerLink, NoAnswer
 from .settings import Settings
+from .status import LONGEST_REQUEST, Counts, answer
+from .watchdog import Watchdog
 
 
 class Proxy:
     def __init__(self, settings: Settings, log: logging.Logger) -> None:
         self._settings = settings
         self._log = log
-        self._link = LoggerLink(settings, log)
+        self.counts = Counts()
+        self._link = LoggerLink(settings, log, self.counts)
         self.door = WriteDoor(settings.write, settings.slave_id, self._link, log)
+        self.watchdog = Watchdog(settings.write, self.door, log)
+        self._watch: asyncio.Task | None = None
         self.ports: dict[str, asyncio.Server] = {}
         self._talks: set[asyncio.Task] = set()
 
@@ -26,6 +31,13 @@ class Proxy:
         s = self._settings
         self.ports["read"] = await self._listen(s.listen_port, None)
         self._log.info("Port %s only reads", s.listen_port)
+        if s.status_port:
+            try:
+                self.ports["status"] = await asyncio.start_server(
+                    partial(answer, self.counts, self.watchdog), s.listen_host, s.status_port, limit=LONGEST_REQUEST)
+                self._log.info("Port %s shows the numbers of errors, and hears that the controlling program is alive", s.status_port)
+            except OSError as fault:  # it is only for counting
+                self._log.error("The status page has no port: %s", fault)
         if s.write.problem:
             self._log.error("The write door stays closed: %s", s.write.problem)
         if not s.write.port:
@@ -36,6 +48,9 @@ class Proxy:
             self._log.error("The write door has no port: %s", fault)
             return
         if s.write.is_open:
+            self._watch = asyncio.create_task(self.watchdog.run())
+            if "status" not in self.ports:
+                self._log.warning("Without PROXY_STATUS_PORT the watchdog hears nobody, so it watches nobody")
             self._log.warning(
                 "The write door on port %s is OPEN for %s: grid limit up to %s W, level from %s %%, "
                 "grid charging up to %s A, at most %s writes a day",
@@ -46,6 +61,7 @@ class Proxy:
             self._log.info("The write door on port %s is closed: it only reads", s.write.port)
 
     async def stop(self) -> None:
+        await self.watchdog.stop(self._watch)
         for port in self.ports.values():
             port.close()
         for talk in self._talks:
@@ -89,15 +105,26 @@ class Proxy:
             if not request.is_good_read:
                 return request.error(ILLEGAL_VALUE)
             try:
-                return request.reply(await self._link.read(request))
+                reply = await self._link.read(request)
+                if reply[1] & 0x80:
+                    self.counts.error("read_errors")
+                else:
+                    self.counts.reads += 1
+                return request.reply(reply)
             except NoAnswer as fault:
+                self.counts.error("read_errors")
                 self._log.warning("%s gets no values: %s", address, fault)
                 return request.error(NO_ANSWER)
         if door is None:
+            self.counts.writes_refused += 1
             self._log.warning("%s: function 0x%02X refused, this port only reads", address, request.function)
             return request.error(ILLEGAL_FUNCTION)
         try:
             return request.reply(await door.write(request, address))
         except Refused as refusal:
+            if refusal.fault:
+                self.counts.error("write_errors")
+            else:
+                self.counts.writes_refused += 1
             self._log.warning("%s: write refused: %s", address, refusal)
             return request.error(refusal.code)

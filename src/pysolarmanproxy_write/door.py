@@ -29,16 +29,19 @@ GRID_LIMIT = 191  # x 10 W
 LOWEST_GRID_LIMIT_W = 1000
 
 DAY = 24 * 3600.0
-BURST_SECONDS, BURST_WRITES = 600.0, 40  # one plan is at most 14 values, stopping by hand 13 more
+BURST_SECONDS, BURST_WRITES = 600.0, 60  # one plan is at most 14 values, stopping 13, putting saved settings back 14, resuming 14
 STEP_TIMEOUT = 5.0  # seconds for one question to the logger
 LONGEST_WAIT = 10.0  # a write that had to wait longer in the queue is old, and is dropped
 PAUSE_AFTER_DOUBT = 60.0  # Solarman repeats a failed write by itself; this stops the second try
 
 
 class Refused(Exception):
-    def __init__(self, code: int, reason: str) -> None:
+    """`fault` is True when the write was allowed, but the logger or the inverter did not do it."""
+
+    def __init__(self, code: int, reason: str, fault: bool = False) -> None:
         super().__init__(reason)
         self.code = code
+        self.fault = fault
 
 
 class WriteDoor:
@@ -49,6 +52,7 @@ class WriteDoor:
         self._logger = logger.getChild("door")
         self._sent: deque[float] = deque()
         self._doubt_until = 0.0
+        self.blocked = ""  # why no client may write now; set by the watchdog
         self.clock = time.monotonic
 
     def allowed(self, register: int) -> range | None:
@@ -72,6 +76,8 @@ class WriteDoor:
             raise Refused(ILLEGAL_FUNCTION, f"function 0x{request.function:02X} is never allowed")
         if address not in self._settings.clients:
             raise Refused(ILLEGAL_FUNCTION, f"{address} is not in PROXY_WRITE_CLIENTS")
+        if self.blocked:
+            raise Refused(BUSY, self.blocked)
         if request.unit != self._slave_id:
             raise Refused(ILLEGAL_ADDRESS, f"unit {request.unit} is not the inverter")
         pdu = request.pdu
@@ -88,36 +94,48 @@ class WriteDoor:
     async def write(self, request: Request, address: str) -> bytes:
         """Writes once, reads back, and gives the RTU answer for the client. Raises Refused."""
         register, value = self.check(request, address)
-        answer = sealed(request.rtu[:6])
+        await self.change(register, value, address)
+        return sealed(request.rtu[:6])
+
+    async def change(self, register: int, value: int, who: str, own: bool = False) -> None:
+        """`own` is for the watchdog: a few safe values, which the count of the other writes must not stop."""
+        values = self.allowed(register)
+        if values is None or value not in values:
+            raise Refused(ILLEGAL_VALUE, f"register {register}: {value} is not allowed")
+        question = sealed(struct.pack(">BBHHBH", self._slave_id, WRITE_MULTIPLE, register, 1, 2, value))
         arrived = self.clock()
         async with self._link.alone() as ask:
             if self.clock() - arrived > LONGEST_WAIT:
-                raise Refused(BUSY, f"register {register}: waited too long for the logger, dropped")
+                raise Refused(BUSY, f"register {register}: waited too long for the logger, dropped", True)
+            if self.blocked and not own:  # the watchdog began while this write waited
+                raise Refused(BUSY, self.blocked)
             old = await self._read(ask, register)
             if old is None:
-                raise Refused(NO_ANSWER, f"register {register}: no present value, so nothing was written")
+                raise Refused(NO_ANSWER, f"register {register}: no present value, so nothing was written", True)
             if old == value:
                 self._logger.info("register %s already has %s, nothing written", register, value)
-                return answer
-            self._may_send(register)
+                return
+            self._may_send(register, own)
             self._sent.append(self.clock())
             try:
-                reply = await ask(request.rtu, STEP_TIMEOUT)
+                reply = await ask(question, STEP_TIMEOUT)
             except NoAnswer:
                 reply = b""  # not repeated; the read back shows what happened
             if reply[1:2] == bytes([WRITE_MULTIPLE | 0x80]):
-                raise Refused(reply[2], f"register {register}: the inverter refused {value} with code {reply[2]}")
+                raise Refused(reply[2], f"register {register}: the inverter refused {value} with code {reply[2]}", True)
             now = await self._read(ask, register, value)
             if now != value:
                 self._doubt_until = self.clock() + PAUSE_AFTER_DOUBT
-                raise Refused(DEVICE_FAILURE, f"register {register}: {value} was sent (before {old}), but it reads {now}")
-            self._logger.info("register %s changed from %s to %s for %s", register, old, value, address)
-            return answer
+                raise Refused(DEVICE_FAILURE, f"register {register}: {value} was sent (before {old}), but it reads {now}", True)
+            self._link.counts.writes += 1
+            self._logger.info("register %s changed from %s to %s for %s", register, old, value, who)
 
-    def _may_send(self, register: int) -> None:
+    def _may_send(self, register: int, own: bool = False) -> None:
         now = self.clock()
         if now < self._doubt_until:
             raise Refused(BUSY, f"register {register}: the last write is in doubt, pause of {PAUSE_AFTER_DOUBT:.0f} s")
+        if own:
+            return
         while self._sent and now - self._sent[0] >= DAY:
             self._sent.popleft()
         if len(self._sent) >= self._settings.max_per_day:

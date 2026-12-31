@@ -6,6 +6,7 @@ Many loggers handle only one connection well. The proxy keeps that one connectio
 - **Reading:** clients talk Modbus TCP, or Modbus RTU over TCP. The proxy recognises which one.
 - **No writing by default:** the normal port passes on only the functions 0x03 and 0x04, which read. Everything else is refused.
 - **Write door:** a second port can let through a few checked settings of a Deye inverter. It is off by default. See [WRITE-DOOR.md](WRITE-DOOR.md).
+- **Watchdog:** when the program that writes falls silent, the proxy writes safe settings. Also in [WRITE-DOOR.md](WRITE-DOOR.md).
 - **Faults:** it connects again by itself and repeats a failed read, but never a write. When there is no answer, the client gets an error, not old values.
 
 > **Tested only with a made-up logger and inverter, never with a real one.** Use it at your own risk, above all the write door.
@@ -27,6 +28,23 @@ pysolarmanproxy-write
 [.env.example](.env.example) has the same settings as a file. The program does not read that file by itself; `systemd` (`EnvironmentFile=`) and
 Docker (`--env-file`) can. Never publish your own `.env`.
 
+## With Docker
+
+For a NAS or any other server that is always on. Best is another machine than the one with Home Assistant: the watchdog can't help when both stop together.
+
+1. Copy this folder to the server. Copy `.env.example` to `.env` and fill it in.
+2. In the folder: `docker-compose up -d --build` (newer Docker: `docker compose up -d --build`). Building needs the internet once; running does not.
+3. `docker logs pysolarmanproxy-write` shows whether it reaches the logger.
+
+- The container uses the network of the server itself. The ports in `.env` must be free there. This way the proxy sees the real address of Home Assistant, which the write door needs.
+- The volume `state` is the memory of the watchdog. Keep it when you make a new container.
+- After a change in `.env`, run step 2 again. A restart alone does not read the file.
+- The image is Alpine Linux, because newer images of other kinds often do not start on old servers. It was tested on a normal PC, with system calls
+  switched off that Linux 3.10 does not have. It was **not tested on a real Synology**. With DSM, install the Docker package and use SSH (`sudo docker-compose ...`).
+
+**Another proxy for the same logger?** Some loggers accept several connections, others do not, and answers can get mixed up.
+For a short test of reading you can try both at once. Stop the old one before you open the write door.
+
 ## Settings (environment variables)
 
 | Name | Default | Meaning |
@@ -44,9 +62,30 @@ Docker (`--env-file`) can. Never publish your own `.env`.
 | `PROXY_MAX_RETRIES` | 2 | more tries after a failed read |
 | `PROXY_RETRY_BACKOFF_SECONDS` | 1.5 | pause before the next try; it grows with each try |
 | `PROXY_CLIENT_IDLE_TIMEOUT` | 300 | seconds until a silent client is disconnected; 0 is never |
+| `PROXY_STATUS_PORT` | none | port of the page with the numbers of errors, for example 1504. Without it there is no page |
 | `PROXY_LOG_LEVEL` | INFO | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 
 The settings of the write door are in [WRITE-DOOR.md](WRITE-DOOR.md).
+
+## Numbers of errors
+
+With `PROXY_STATUS_PORT=1504`, `http://192.0.2.20:1504/` gives the numbers since the start of the proxy as JSON:
+
+| Name | Counts |
+|---|---|
+| `reads` | reads that a client got values for |
+| `failed_tries` | single questions without a usable answer. The proxy tries a read again, so most are repaired and the client sees nothing |
+| `read_errors` | reads that failed after all tries, or that the inverter refused |
+| `writes` | writes that were sent and read back well |
+| `write_errors` | allowed writes that did not work, or that are in doubt |
+| `writes_refused` | everything that was not let through |
+| `started`, `last_error` | Unix time. `last_error` is 0 when there was no read error or write error |
+
+`watchdog` in the same answer is its state, see [WRITE-DOOR.md](WRITE-DOOR.md).
+
+The page shows no address and no serial number. It has no login, like the reading port. `POST /alive` on this port is for the watchdog,
+and only the addresses in `PROXY_WRITE_CLIENTS` can use it.
+[Evenpeak](https://github.com/RoskaricRo/evenpeak) shows them on its Energy view: enter the address in Configure > Connection.
 
 ## Home Assistant
 

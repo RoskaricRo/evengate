@@ -169,23 +169,23 @@ async def test_old_writes_from_the_queue_are_dropped(make, monkeypatch):
 
 
 async def test_not_more_than_the_limits_per_ten_minutes_and_day(make):
-    logger, proxy, _, port = await make(PROXY_WRITE_MAX_PER_DAY=60)
+    logger, proxy, _, port = await make(PROXY_WRITE_MAX_PER_DAY=90)
     now = 1000.0
     proxy.door.clock = lambda: now
     async with Client(port) as c:
         async def burst():
             before = len(logger.writes)
-            for n in range(50):
+            for n in range(70):
                 await c.set(191, 200 + n)
             return len(logger.writes) - before
-        assert await burst() == 40
+        assert await burst() == 60
         now += 601
-        assert await burst() == 20  # 60 in this day
+        assert await burst() == 30  # 90 in this day
         now += 12 * 3600
         assert await burst() == 0
         now += 12 * 3600
-        assert await burst() == 40
-    assert len(logger.writes) == 100
+        assert await burst() == 60
+    assert len(logger.writes) == 150
 
 
 async def test_many_readers_and_a_writer_never_overlap(make):
