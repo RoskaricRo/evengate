@@ -8,4 +8,4 @@ USER proxy
 # The watchdog remembers here whom it was watching, so /state must be a volume
 VOLUME /state
 ENV PROXY_WATCHDOG_FILE=/state/watchdog.json PYTHONUNBUFFERED=1
-CMD ["pysolarmanproxy-write"]
+CMD ["evengate"]

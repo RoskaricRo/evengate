@@ -3,7 +3,7 @@
 import asyncio
 import struct
 
-from pysolarmanproxy_write.frames import is_sealed, sealed
+from evengate.frames import is_sealed, sealed
 
 SERIAL = 1234567890
 

@@ -7,7 +7,7 @@ import time
 import pytest
 
 from conftest import Client
-from pysolarmanproxy_write import watchdog as module
+from evengate import watchdog as module
 from test_status import numbers, page
 
 SAFE = {"control": True, "safe_limit_w": 4000, "safe_level": 30}

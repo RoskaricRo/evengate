@@ -6,8 +6,8 @@ import struct
 import pytest
 
 from conftest import Client
-from pysolarmanproxy_write.frames import RequestReader, matching_reply, sealed
-from pysolarmanproxy_write.settings import Settings
+from evengate.frames import RequestReader, matching_reply, sealed
+from evengate.settings import Settings
 
 NEEDED = {"SOLARMAN_HOST": "192.0.2.10", "SOLARMAN_SERIAL": "123456789"}
 

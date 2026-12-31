@@ -7,9 +7,9 @@ import struct
 import pytest
 
 from fake_logger import SERIAL, FakeLogger
-from pysolarmanproxy_write.frames import sealed
-from pysolarmanproxy_write.server import Proxy
-from pysolarmanproxy_write.settings import Settings
+from evengate.frames import sealed
+from evengate.server import Proxy
+from evengate.settings import Settings
 
 
 def write_pdu(register, *values):
@@ -68,7 +68,7 @@ async def make(monkeypatch, tmp_path, unused_tcp_port_factory):
             monkeypatch.delenv(name, raising=False)
             if value is not None:
                 monkeypatch.setenv(name, str(value))
-        proxy = Proxy(Settings.from_env(), logging.getLogger("proxy"))
+        proxy = Proxy(Settings.from_env(), logging.getLogger("evengate"))
         await proxy.start()
         started.append((proxy, logger))
         return logger, proxy, read_port, write_port

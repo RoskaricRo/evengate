@@ -6,7 +6,7 @@ import struct
 import pytest
 
 from conftest import Client, write_pdu
-from pysolarmanproxy_write import door as door_module
+from evengate import door as door_module
 
 FULL = {128: range(1, 11), **{n: range(21, 101) for n in range(166, 172)}, **{n: range(2) for n in range(172, 178)}, 191: range(100, 501)}
 

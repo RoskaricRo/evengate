@@ -1,4 +1,6 @@
-# pysolarmanproxy-write
+# Evengate
+
+The companion of [Evenpeak](https://github.com/RoskaricRo/evenpeak): the gate in front of the inverter that lets only safe changes through. It also works without Evenpeak.
 
 A small proxy between Modbus clients, such as Home Assistant, and a Solarman data logger on a solar inverter.
 Many loggers handle only one connection well. The proxy keeps that one connection and lets several clients share it.
@@ -22,7 +24,7 @@ Python 3.11 or newer, on a computer that is always on.
 pip install git+https://github.com/RoskaricRo/pysolarmanproxy-write
 export SOLARMAN_HOST=192.0.2.10      # address of your logger
 export SOLARMAN_SERIAL=123456789     # serial number of the logger, not of the inverter
-pysolarmanproxy-write
+evengate
 ```
 
 [.env.example](.env.example) has the same settings as a file. The program does not read that file by itself; `systemd` (`EnvironmentFile=`) and
@@ -34,7 +36,7 @@ For a NAS or any other server that is always on. Best is another machine than th
 
 1. Copy this folder to the server. Copy `.env.example` to `.env` and fill it in.
 2. In the folder: `docker-compose up -d --build` (newer Docker: `docker compose up -d --build`). Building needs the internet once; running does not.
-3. `docker logs pysolarmanproxy-write` shows whether it reaches the logger.
+3. `docker logs evengate` shows whether it reaches the logger.
 
 - The container uses the network of the server itself. The ports in `.env` must be free there. This way the proxy sees the real address of Home Assistant, which the write door needs.
 - The volume `state` is the memory of the watchdog. Keep it when you make a new container.

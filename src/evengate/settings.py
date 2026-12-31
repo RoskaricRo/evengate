@@ -70,7 +70,7 @@ WRITING = {
     "min_soc": ("PROXY_WRITE_MIN_SOC", "21", number(15, 100)),
     "max_charge_a": ("PROXY_WRITE_MAX_CHARGE_A", "10", number(1, 20)),
     "watchdog_minutes": ("PROXY_WATCHDOG_MINUTES", "15", number(5, 120)),
-    "watchdog_file": ("PROXY_WATCHDOG_FILE", "pysolarmanproxy-write-watchdog.json", str),
+    "watchdog_file": ("PROXY_WATCHDOG_FILE", "evengate-watchdog.json", str),
     "max_per_day": ("PROXY_WRITE_MAX_PER_DAY", "700", number(1, 2000)),
 }
 
@@ -98,7 +98,7 @@ class WriteSettings:
     max_charge_a: int = 10
     max_per_day: int = 700
     watchdog_minutes: int = 15
-    watchdog_file: str = "pysolarmanproxy-write-watchdog.json"
+    watchdog_file: str = "evengate-watchdog.json"
     problem: str = ""
 
     @classmethod

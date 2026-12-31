@@ -58,7 +58,7 @@ The answer has `watchdog.state`: `idle`, `watching`, `acting` or `acted`.
 | `PROXY_WRITE_MAX_CHARGE_A` | 10 | the same as `highest_grid_charge_current` in Evenpeak |
 | `PROXY_WRITE_MAX_PER_DAY` | 700 | |
 | `PROXY_WATCHDOG_MINUTES` | 15 | silent minutes before safe settings are written, 5 to 120 |
-| `PROXY_WATCHDOG_FILE` | `pysolarmanproxy-write-watchdog.json` | its memory. The Docker image uses `/state/watchdog.json` |
+| `PROXY_WATCHDOG_FILE` | `evengate-watchdog.json` | its memory. The Docker image uses `/state/watchdog.json` |
 
 A mistake in these settings keeps the door closed, and reading goes on. The log says what is wrong.
 When you raise a limit in Evenpeak, raise it here too. Otherwise the write is refused and Evenpeak pauses.
