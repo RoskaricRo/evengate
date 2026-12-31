@@ -21,7 +21,7 @@ The proxy does not protect the logger itself: a program that connects to the log
 Python 3.11 or newer, on a computer that is always on.
 
 ```bash
-pip install git+https://github.com/RoskaricRo/pysolarmanproxy-write
+pip install git+https://github.com/RoskaricRo/evengate
 export SOLARMAN_HOST=192.0.2.10      # address of your logger
 export SOLARMAN_SERIAL=123456789     # serial number of the logger, not of the inverter
 evengate
