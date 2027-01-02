@@ -141,3 +141,11 @@ def test_a_wrong_setting_is_named(name, value):
 def test_defaults_and_unknown_names():
     s = Settings.from_env({**NEEDED, "PROXY_SOMETHING": "1", "PATH": "x"})
     assert s.listen_port == 1502 and s.write.port == 0 and not s.write.is_open and s.unknown == ("PROXY_SOMETHING",)
+
+
+async def test_a_lost_answer_has_a_reason_in_the_log(make, caplog):
+    logger, _, port, _ = await make(SOLARMAN_SOCKET_TIMEOUT="1", PROXY_MAX_RETRIES="0")
+    logger.silent = True
+    async with Client(port) as c:
+        assert await c.ask(struct.pack(">BHH", 3, 191, 1)) == b"\x83\x0b"
+    assert "Request failed: no answer in time" in caplog.text

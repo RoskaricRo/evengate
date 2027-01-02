@@ -11,7 +11,8 @@ Many loggers handle only one connection well. The proxy keeps that one connectio
 - **Watchdog:** when the program that writes falls silent, the proxy writes safe settings. Also in [WRITE-DOOR.md](WRITE-DOOR.md).
 - **Faults:** it connects again by itself and repeats a failed read, but never a write. When there is no answer, the client gets an error, not old values.
 
-> **Tested only with a made-up logger and inverter, never with a real one.** Use it at your own risk, above all the write door.
+> **Reading was tested once for 15 minutes with a real logger, on a Synology. Writing was tested only with a made-up logger and inverter.**
+> Use it at your own risk, above all the write door.
 
 There is no login. Every device in your network that can reach the port can read through it. Do not open the port to the internet.
 The proxy does not protect the logger itself: a program that connects to the logger directly can still write.
@@ -42,7 +43,7 @@ For a NAS or any other server that is always on. Best is another machine than th
 - The volume `state` is the memory of the watchdog. Keep it when you make a new container.
 - After a change in `.env`, run step 2 again. A restart alone does not read the file.
 - The image is Alpine Linux, because newer images of other kinds often do not start on old servers. It was tested on a normal PC, with system calls
-  switched off that Linux 3.10 does not have. It was **not tested on a real Synology**. With DSM, install the Docker package and use SSH (`sudo docker-compose ...`).
+  switched off that Linux 3.10 does not have. On a real Synology it has only had that one short reading test. With DSM, install the Docker package and use SSH (`sudo docker-compose ...`).
 
 **Another proxy for the same logger?** Some loggers accept several connections, others do not, and answers can get mixed up.
 For a short test of reading you can try both at once. Stop the old one before you open the write door.
@@ -55,7 +56,7 @@ For a short test of reading you can try both at once. Stop the old one before yo
 | `SOLARMAN_SERIAL` | needed | serial number of the logger |
 | `SOLARMAN_PORT` | 8899 | port of the logger |
 | `SOLARMAN_MB_SLAVE_ID` | 1 | Modbus address of the inverter |
-| `SOLARMAN_SOCKET_TIMEOUT` | 15 | seconds to wait for the logger |
+| `SOLARMAN_SOCKET_TIMEOUT` | 5 | seconds to wait for one answer. Solarman in Home Assistant waits about 14 seconds, so a lost answer can be asked again in time |
 | `SOLARMAN_V5_ERROR_CORRECTION` | no | passed on to pysolarmanv5 |
 | `PROXY_LISTEN_HOST` | 0.0.0.0 | address to listen on |
 | `PROXY_LISTEN_PORT` | 1502 | port that only reads |
@@ -117,5 +118,7 @@ They use a made-up logger. No device is needed.
 [pysolarmanv5](https://github.com/jmccrohan/pysolarmanv5) (MIT) speaks with the logger.
 The idea and most names of the settings come from [ekeskin/pysolarmanproxy](https://github.com/ekeskin/pysolarmanproxy), so this proxy can take its place.
 The code was written new for this project.
+
+Created by [RoskaricRo](https://github.com/RoskaricRo), built with Claude.
 
 Not connected with Deye or Solarman. Licence: [MIT](LICENSE).

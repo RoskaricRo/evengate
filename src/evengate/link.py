@@ -63,8 +63,9 @@ class LoggerLink:
             answered = True
             return reply
         except FAULTS as fault:
-            self._log.warning("Request failed: %s", fault or type(fault).__name__)
-            raise NoAnswer(str(fault)) from fault
+            reason = str(fault) or ("no answer in time" if isinstance(fault, TimeoutError) else type(fault).__name__)
+            self._log.warning("Request failed: %s", reason)
+            raise NoAnswer(reason) from fault
         except NoAnswer as fault:
             self._log.warning("Request failed: %s", fault)
             raise

@@ -50,7 +50,7 @@ READING = {
     "solarman_serial": ("SOLARMAN_SERIAL", None, number(1, 2**32 - 1)),
     "solarman_port": ("SOLARMAN_PORT", "8899", number(1, 65535)),
     "slave_id": ("SOLARMAN_MB_SLAVE_ID", "1", number(1, 247)),
-    "socket_timeout": ("SOLARMAN_SOCKET_TIMEOUT", "15", number(1, 300, float)),
+    "socket_timeout": ("SOLARMAN_SOCKET_TIMEOUT", "5", number(1, 300, float)),
     "error_correction": ("SOLARMAN_V5_ERROR_CORRECTION", "no", yes_no),
     "listen_host": ("PROXY_LISTEN_HOST", "0.0.0.0", str),
     "listen_port": ("PROXY_LISTEN_PORT", "1502", number(1, 65535)),
